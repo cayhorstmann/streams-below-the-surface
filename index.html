@@ -420,7 +420,7 @@ addDiagram(diagram => {
     .max()
     .orElseThrow();
 </pre></li>
-      <li>This is not actually going to happen:
+      <li>This is what we would like:
       <div class='diagram'><script>//<![CDATA[
 addDiagram(diagram => {
   const spliterator = box('Spliterator')
@@ -471,12 +471,13 @@ addDiagram(diagram => {
 // ]]></script>
       </div>
     </li>
-    <li>Serial is faster—won’t parallelize since we don’t know how many elements are needed
+    <li>But it doesn't happen:</li>
       <pre>ConcurrentBenchmark2.withParallelStream  avgt  100  29.038 ± 2.400  ms/op
 ConcurrentBenchmark2.withSerialStream    avgt  100  26.725 ± 0.882  ms/op
 </pre></li>
-    <li>Why doesn’t the parallel map precompute some elements that might get filtered/limited? </li>
-      <li>It assumes that the mapper is expensive</li>
+    <li>Why not?</li>
+    <li>Parallel version would have more "wasted" map operations than the serial</li>
+    <li>The framework assumes that mapping is expensive</li>
     <li>Remedy:
       <pre>long result = Stream.of(state.randomPointArray)
     .parallel()
@@ -542,7 +543,7 @@ Stream.of(digits).gather(Gatherers.fold(() -&gt; 0, (x, y) -&gt; x * 10 + y)) //
 
   <h1>Puzzler Time (1 of 2)</h1>
   <p class='rightimage'><img src='puzzle.jpeg' alt='.jpeg' loading='lazy'/></p>
-    <p>What is bad about these stream code snippets?</p>
+    <p style="font-size:large">What is bad about these stream code snippets?</p>
   <ul><li>How many strings are shorter than their index?</li>
       <pre>String[] a = ...;
 var count = IntStream.range(0, a.length).filter(i -&gt; a[i].length() &lt; i).toArray().length; // 👎
@@ -554,13 +555,14 @@ var count = IntStream.range(0, a.length).filter(i -&gt; a[i].length() &lt; i).to
         </details>
 
     <li>Picking every tenth element of an array:
-      <pre>var result = IntStream.range(0, a.length / 10).mapToObj(i -&gt; i * 10) // [0, 10, 20, 30, ...]
+      <pre>var result = IntStream.range(0, a.length / 10)
+    .mapToObj(i -&gt; i * 10) // [0, 10, 20, 30, ...]
     .map(i -&gt; a[i]).toArray(String::new); // 👎
 </pre>
 
           <details><summary>Answer</summary>
         <div> Beware of boxed numbers!
-      <pre>var result = IntStream.range(0, a.length / 10).mapToInt(i -&gt; i * 10).map(i -&gt; a[i]).toArray(T::new) // 👍
+      <pre>var result = IntStream.range(0, a.length / 10).map(i -&gt; i * 10).mapToObj(i -&gt; a[i]).toArray(T::new) // 👍
 var result = IntStream.range(0, a.length / 10).mapToObj(i -&gt; a[i * 10]).toArray(String::new) // 👍👍
 </pre>
     </div></details></li>
